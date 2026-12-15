@@ -16,4 +16,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(500).end(JSON.stringify({ error: 'Catalog unavailable' }));
   }
-}).listen(8080, '0.0.0.0');
+}).listen(Number(process.env.PORT || 8080), '0.0.0.0');
