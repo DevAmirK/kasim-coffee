@@ -14,13 +14,15 @@ The app uses a bright yellow and graphite palette, white cards, soft backgrounds
 - Background: `#F5F5F2`
 - Borders: `#E6E6E2`
 
-## Lab 10
+## Android
 
-Start Docker Desktop, then run `docker compose up -d` from the project root.
-Start the Flutter app with Chrome selected in Android Studio. The web app
-loads `http://localhost:8080/products`. To use another API origin, pass
-`--dart-define=API_URL=http://localhost:8080`.
+[Install Kasim Coffee](https://github.com/DevAmirK/kasim-coffee/releases/latest/download/KasimCoffee.apk).
+Push to main to test, sign and publish the next build. Release builds
+check GitHub at launch. Android asks for installation confirmation.
 
-For the offline demo, load the catalog, select **Offline** in Chrome DevTools
-under **Network**, then drag the list down with the mouse. Switch back to
-**No throttling** and click **Retry Connection**. Keep the app tab open.
+## Catalog
+
+The default API is https://kasim-coffee.onrender.com/products.
+Render deploys changes in api/ automatically. For local development run
+`docker compose up -d` and `flutter run --dart-define=API_URL=http://localhost:8080`.
+Use 10.0.2.2 instead of localhost on the Android emulator.

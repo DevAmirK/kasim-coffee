@@ -29,11 +29,19 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("kasim") {
+            storeFile = System.getenv("KASIM_STORE")?.let { file(it) }
+            storePassword = System.getenv("KASIM_PASSWORD")
+            keyAlias = "kasim"
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (System.getenv("KASIM_STORE") != null) "kasim" else "debug"
+            )
         }
     }
 }
