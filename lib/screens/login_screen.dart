@@ -193,6 +193,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: const Text('New here? Create an account'),
                       ),
                     ),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          '${AuthCubit.demo.email}\n'
+                          '${AuthCubit.demo.password}',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: Colors.grey),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

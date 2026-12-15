@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,7 @@ import '../widgets/settings_vault.dart';
 
 import '../models/user.dart';
 import '../widgets/stamp_card.dart';
+import 'photo_diary_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -48,6 +50,21 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const SettingsVault(),
+        if (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS))
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Photo Diary'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PhotoDiaryScreen(email: user.email),
+                ),
+              ),
+            ),
+          ),
         StampCard(stamps: stamps),
         const SizedBox(height: 8),
         Text(
