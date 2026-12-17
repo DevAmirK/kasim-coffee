@@ -23,7 +23,7 @@ Future<void> main() async {
   runApp(
     KasimCoffeeApp(
       settings: settings,
-      initialUser: AuthStore.restoreSession(preferences),
+      initialUser: await AuthStore.initialize(),
     ),
   );
 }

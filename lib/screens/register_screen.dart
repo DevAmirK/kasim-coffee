@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../blocs/auth_cubit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+
 import '../data/auth_store.dart';
 import '../models/user.dart';
 
@@ -39,28 +40,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
       () => termsError = terms ? null : 'Please accept the terms to continue.',
     );
     if (!formKey.currentState!.validate() || !terms) return;
-    final user = User(
-      name: name.text.trim(),
-      email: email.text.trim(),
-      password: password.text,
-      coffeeLevel: role,
-    );
     setState(() => saving = true);
+    late final User user;
     try {
-      await AuthStore.saveSession(user);
-    } catch (_) {
+      user = await AuthStore.authenticate(
+        email.text,
+        password.text,
+        name: name.text.trim(),
+        level: role,
+      );
+    } catch (error) {
       if (!mounted) return;
       setState(() => saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save sign-in. Please try again.'),
+        SnackBar(
+          content: Text(
+            error is AuthException
+                ? error.message
+                : 'Could not register. Please try again.',
+          ),
         ),
       );
       return;
     }
     if (!mounted) return;
-    AuthStore.registeredUser = user;
-    debugPrint('Registered ${user.email} as ${user.coffeeLevel}');
+
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Account created!')));
     widget.onRegistered(user);
@@ -105,10 +109,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         final address = value?.trim() ?? '';
                         if (!address.contains('@') || !address.contains('.')) {
                           return 'Enter a valid email';
-                        }
-                        if (address == AuthCubit.student.email ||
-                            address == AuthCubit.demo.email) {
-                          return 'This email is reserved for demo sign-in';
                         }
                         return null;
                       },

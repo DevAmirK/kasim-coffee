@@ -1,17 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/auth_cubit.dart';
 
 import '../data/auth_store.dart';
-import '../models/user.dart';
 import 'register_screen.dart';
 import 'root_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.registeredUser});
-  final User? registeredUser;
+  const LoginScreen({super.key});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -24,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    email.text = AuthStore.lastEmail ?? AuthStore.registeredUser?.email ?? '';
+    email.text = AuthStore.lastEmail ?? '';
   }
 
   @override
@@ -36,15 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void submit(BuildContext context) {
     if (!formKey.currentState!.validate()) return;
-    context.read<AuthCubit>().login(
-      email.text,
-      password.text,
-      registeredUser: widget.registeredUser,
-    );
-  }
-
-  void quickLogin(BuildContext context, User user) {
-    context.read<AuthCubit>().login(user.email, user.password);
+    context.read<AuthCubit>().login(email.text, password.text);
   }
 
   @override
@@ -142,37 +131,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                     ),
-                    if (kDebugMode) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: signingIn
-                              ? null
-                              : () => quickLogin(context, AuthCubit.demo),
-                          icon: const Icon(Icons.bolt),
-                          label: const Text('Quick login'),
-                        ),
-                      ),
-                    ],
-                    if (AuthStore.registeredUser != null) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: signingIn
-                              ? null
-                              : () => quickLogin(
-                                  context,
-                                  AuthStore.registeredUser!,
-                                ),
-                          icon: const Icon(Icons.bolt),
-                          label: Text(
-                            'Quick login as ${AuthStore.registeredUser!.name}',
-                          ),
-                        ),
-                      ),
-                    ],
                     Center(
                       child: TextButton(
                         onPressed: signingIn
@@ -181,30 +139,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                 MaterialPageRoute(
                                   builder: (_) => RegisterScreen(
                                     onRegistered: (user) =>
-                                        Navigator.of(context).pushReplacement(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                RootScreen(user: user),
-                                          ),
-                                        ),
+                                        Navigator.of(context)
+                                            .pushAndRemoveUntil(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    RootScreen(user: user),
+                                              ),
+                                              (_) => false,
+                                            ),
                                   ),
                                 ),
                               ),
                         child: const Text('New here? Create an account'),
                       ),
                     ),
-                    if (kDebugMode) ...[
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          '${AuthCubit.demo.email}\n'
-                          '${AuthCubit.demo.password}',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: Colors.grey),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

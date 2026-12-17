@@ -1,4 +1,5 @@
 import '../utils/format_price.dart';
+import '../providers/settings_provider.dart';
 import '../data/auth_store.dart';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,7 @@ import '../models/drink.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/cart_bloc.dart';
-import '../models/coffee_order.dart';
+import '../data/order_store.dart';
 import '../models/user.dart';
 import 'cart_screen.dart';
 import 'drink_detail_screen.dart';
@@ -30,7 +31,90 @@ class _RootScreenState extends State<RootScreen> {
   final ratings = <String, double>{};
   CartBloc get cartBloc => context.read<CartBloc>();
 
-  final orders = <CoffeeOrder>[];
+  bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    context.read<SettingsProvider>().selectAccount(
+      widget.user.id,
+      widget.user.name,
+    );
+    restoreRewards();
+  }
+
+  Future<void> restoreRewards() async {
+    try {
+      final rows = await OrderStore.history(limit: 1);
+      if (mounted && rows.isNotEmpty && !busy) {
+        setState(() => stamps = rows.first.stamps);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Could not load rewards.'),
+            action: SnackBarAction(label: 'Retry', onPressed: restoreRewards),
+          ),
+        );
+      }
+    }
+  }
+
+  void history() {
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Order history'),
+        content: SizedBox(
+          width: 400,
+          height: 320,
+          child: FutureBuilder(
+            future: OrderStore.history(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialog);
+                      history();
+                    },
+                    child: const Text('Retry'),
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final rows = snapshot.data!
+                  .where((o) => o.items.isNotEmpty)
+                  .toList();
+              if (rows.isEmpty) {
+                return const Center(child: Text('No orders yet'));
+              }
+              return ListView(
+                children: [
+                  for (final o in rows)
+                    ListTile(
+                      title: Text(
+                        'Order #${o.number} • ₸${formatPrice(o.total)}',
+                      ),
+                      subtitle: Text([o.date, ...o.items].join('\n')),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
   int stamps = 0;
 
   void toggleFavorite(Drink drink) {
@@ -49,11 +133,30 @@ class _RootScreenState extends State<RootScreen> {
   void clearRating(Drink drink) => setState(() {
     ratings.remove(drink.id);
   });
-  void reset() => setState(() {
-    favorites.clear();
-    ratings.clear();
-    stamps = 0;
-  });
+  Future<bool> reset() async {
+    if (busy) return false;
+    busy = true;
+    try {
+      await OrderStore.save([]);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reset failed. Please retry.')),
+        );
+      }
+      return false;
+    } finally {
+      busy = false;
+    }
+    if (!mounted) return false;
+    setState(() {
+      favorites.clear();
+      ratings.clear();
+      stamps = 0;
+    });
+    return true;
+  }
+
   void openDrink(Drink drink) => Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => DrinkDetailScreen(
@@ -83,25 +186,40 @@ class _RootScreenState extends State<RootScreen> {
           setState(() => tab = value);
           Navigator.of(cartContext).pop();
         }),
-        onCheckout: () {
+        onCheckout: () async {
           final cart = cartBloc.state.items;
-          if (cart.isEmpty) return;
-          final redeem = stamps >= 10;
-          final discount = redeem
-              ? cart.map((item) => item.price).reduce((a, b) => a < b ? a : b)
-              : 0.0;
-          final order = CoffeeOrder(
-            number: orders.length + 1,
-            items: cart,
-            discount: discount,
+          if (cart.isEmpty || busy) return;
+          busy = true;
+          final navigator = Navigator.of(cartContext);
+          showDialog<void>(
+            context: cartContext,
+            barrierDismissible: false,
+            builder: (_) => const PopScope(
+              canPop: false,
+              child: Center(child: CircularProgressIndicator()),
+            ),
           );
+          late final OrderReceipt order;
+          try {
+            order = await OrderStore.save(cart);
+          } catch (_) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Order not confirmed. Check history before retrying.',
+                  ),
+                ),
+              );
+            }
+            return;
+          } finally {
+            busy = false;
+            if (navigator.mounted) navigator.pop();
+          }
+          if (!mounted || !cartContext.mounted) return;
           setState(() {
-            orders.add(order);
-            stamps =
-                ((redeem ? stamps - 10 : stamps) +
-                        cart.length -
-                        (redeem ? 1 : 0))
-                    .clamp(0, 10);
+            stamps = order.stamps;
             cartBloc.add(const ClearCartEvent());
             tab = 0;
           });
@@ -139,6 +257,7 @@ class _RootScreenState extends State<RootScreen> {
         stamps: stamps,
         favoritesCount: favorites.length,
         ratingsGiven: ratings.length,
+        onHistory: history,
         onReset: reset,
         onLogout: () async {
           try {

@@ -9,7 +9,14 @@ class SettingsProvider extends ChangeNotifier {
       displayName = storage.displayName,
       _notes = storage.readNotes();
 
-  final LocalStorageService storage;
+  LocalStorageService storage;
+  void selectAccount(String id, String name) {
+    final prefs = storage.preferences;
+    storage = LocalStorageService(prefs, account: id, fallbackName: name);
+    displayName = storage.displayName;
+    _notes = storage.readNotes();
+  }
+
   bool darkMode;
   String displayName;
   List<NoteItem> _notes;
@@ -43,9 +50,13 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> addNote(String title) => _save(() async {
     if (title.trim().isEmpty) return;
     final now = DateTime.now();
+    var id = now.microsecondsSinceEpoch;
+    while (_notes.any((note) => note.id == id.toString())) {
+      id++;
+    }
     final updated = [
       NoteItem(
-        id: now.microsecondsSinceEpoch.toString(),
+        id: id.toString(),
         title: title.trim(),
         dateText:
             '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',

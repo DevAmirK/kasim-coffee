@@ -10,6 +10,20 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('names and notes survive recreation and stay separate', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final first = SettingsProvider(LocalStorageService(prefs))
+      ..selectAccount('a', 'First');
+    await first.addNote('Cocoa');
+    await first.saveName('Sam');
+    final next = SettingsProvider(LocalStorageService(prefs))
+      ..selectAccount('b', 'Second');
+    expect(next.notes, isEmpty);
+    expect(next.displayName, 'Second');
+    next.selectAccount('a', 'First');
+    expect(next.notes.length, 1);
+    expect(next.displayName, 'Sam');
+  });
   test('defaults and settings restore in a new provider', () async {
     final preferences = await SharedPreferences.getInstance();
     final storage = LocalStorageService(preferences);

@@ -16,6 +16,7 @@ class ProfileScreen extends StatelessWidget {
     required this.stamps,
     required this.favoritesCount,
     required this.ratingsGiven,
+    required this.onHistory,
     required this.onReset,
     required this.onLogout,
   });
@@ -23,7 +24,8 @@ class ProfileScreen extends StatelessWidget {
   final int stamps;
   final int favoritesCount;
   final int ratingsGiven;
-  final VoidCallback onReset;
+  final VoidCallback onHistory;
+  final Future<bool> Function() onReset;
   final VoidCallback onLogout;
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -43,9 +45,7 @@ class ProfileScreen extends StatelessWidget {
               context.watch<SettingsProvider>().displayName,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: Text(
-              '${user.email} • ${user.coffeeLevel}\nMember since October 2026',
-            ),
+            subtitle: Text('${user.email} • ${user.coffeeLevel}'),
           ),
         ),
         const SizedBox(height: 16),
@@ -66,6 +66,14 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         StampCard(stamps: stamps),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Order history'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onHistory,
+          ),
+        ),
         const SizedBox(height: 8),
         Text(
           '$favoritesCount favorites • $ratingsGiven ratings given',
@@ -96,7 +104,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               );
               if (confirmed != true || !context.mounted) return;
-              onReset();
+              if (!await onReset() || !context.mounted) return;
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(const SnackBar(content: Text('Activity reset')));

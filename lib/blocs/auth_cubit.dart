@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/auth_store.dart';
@@ -43,51 +43,16 @@ class AuthError extends AuthState {
 class AuthCubit extends Cubit<AuthState> {
   AuthCubit() : super(const AuthInitial());
 
-  static const student = User(
-    name: 'Student',
-    email: 'student@narxoz.kz',
-    password: '123456',
-    coffeeLevel: 'Beginner',
-  );
-
-  static const demo = User(
-    name: 'Test User',
-    email: 'test@example.com',
-    password: 'test123',
-    coffeeLevel: 'Beginner',
-  );
-
-  Future<void> login(
-    String email,
-    String password, {
-    User? registeredUser,
-  }) async {
+  Future<void> login(String email, String password) async {
     if (state is AuthLoading) return;
     emit(const AuthLoading());
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    if (isClosed) return;
-
-    final normalizedEmail = email.trim();
-    final candidates = [
-      student,
-      if (kDebugMode) demo,
-      registeredUser ?? AuthStore.registeredUser,
-    ];
-    for (final user in candidates) {
-      if (user != null && user.email == normalizedEmail) {
-        if (user.password != password) break;
-        try {
-          await AuthStore.saveSession(user);
-        } catch (_) {
-          if (!isClosed) {
-            emit(const AuthError('Could not save sign-in. Please try again.'));
-          }
-          return;
-        }
-        if (!isClosed) emit(AuthSuccess(user));
-        return;
-      }
+    try {
+      final user = await AuthStore.authenticate(email, password);
+      if (!isClosed) emit(AuthSuccess(user));
+    } on AuthException catch (e) {
+      if (!isClosed) emit(AuthError(e.message));
+    } catch (_) {
+      if (!isClosed) emit(const AuthError('Could not sign in. Please retry.'));
     }
-    emit(const AuthError('Wrong email or password'));
   }
 }

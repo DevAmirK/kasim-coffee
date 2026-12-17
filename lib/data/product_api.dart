@@ -4,24 +4,30 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
-
-const _apiUrl = String.fromEnvironment(
-  'API_URL',
-  defaultValue: 'https://kasim-coffee.onrender.com',
-);
+import 'auth_store.dart';
 
 Future<List<Product>> fetchProducts() async {
-  final url = Uri.parse(_apiUrl).resolve('/products');
+  final url = Uri.parse(projectUrl)
+      .resolve('/rest/v1/products?select=data&order=position');
   try {
-    final response = await http.get(url).timeout(const Duration(seconds: 90));
+    final response = await http
+        .get(url, headers: {'apikey': publishableKey})
+        .timeout(const Duration(seconds: 12));
     switch (response.statusCode) {
       case 200:
         final json = jsonDecode(utf8.decode(response.bodyBytes));
         if (json is! List ||
-            json.any((item) => item is! Map<String, dynamic>)) {
+            json.any(
+              (item) =>
+                  item is! Map<String, dynamic> ||
+                  item['data'] is! Map<String, dynamic>,
+            )) {
           throw const FormatException('Invalid product list.');
         }
-        return json.cast<Map<String, dynamic>>().map(Product.fromJson).toList();
+        return json
+            .cast<Map<String, dynamic>>()
+            .map((row) => Product.fromJson(row['data'] as Map<String, dynamic>))
+            .toList();
       case 404:
         throw const CatalogException(
           'The catalog endpoint was not found (404).',
