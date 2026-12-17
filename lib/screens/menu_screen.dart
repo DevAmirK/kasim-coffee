@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../data/product_links.dart';
+
 import 'package:flutter/material.dart';
 
 import '../data/product_api.dart';
@@ -32,7 +36,30 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   void initState() {
     super.initState();
+    ProductLinks.pending.addListener(openPending);
     load();
+  }
+
+  Timer? searchTimer;
+  @override
+  void dispose() {
+    searchTimer?.cancel();
+    ProductLinks.pending.removeListener(openPending);
+    super.dispose();
+  }
+
+  void openPending() {
+    final id = ProductLinks.pending.value;
+    final catalog = products;
+    if (id == null || catalog == null || loading) return;
+    ProductLinks.pending.value = null;
+    final product = catalog.where((p) => p.id == id).firstOrNull;
+    if (product == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Drink not found')));
+      return;
+    }
+    widget.onDrinkTap(product);
   }
 
   Future<void> load() async {
@@ -51,6 +78,7 @@ class _MenuScreenState extends State<MenuScreen> {
         }
         loading = false;
       });
+      openPending();
     } on CatalogException catch (exception) {
       if (!mounted) return;
       setState(() {
@@ -103,7 +131,13 @@ class _MenuScreenState extends State<MenuScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextFormField(
               initialValue: query,
-              onChanged: (value) => setState(() => query = value),
+              onChanged: (value) {
+                searchTimer?.cancel();
+                searchTimer = Timer(
+                  const Duration(milliseconds: 250),
+                  () => setState(() => query = value),
+                );
+              },
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
                 hintText: 'Search drinks',

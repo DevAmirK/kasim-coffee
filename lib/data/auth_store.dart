@@ -57,6 +57,7 @@ class AuthStore {
       publishableKey: publishableKey,
       authOptions: const sb.FlutterAuthClientOptions(
         localStorage: SecureSession(),
+        detectSessionInUri: false,
       ),
     );
     final user = sb.Supabase.instance.client.auth.currentUser;

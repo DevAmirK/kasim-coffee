@@ -157,26 +157,36 @@ class _RootScreenState extends State<RootScreen> {
     return true;
   }
 
-  void openDrink(Drink drink) => Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => DrinkDetailScreen(
-        drink: drink,
-        liked: favorites.containsKey(drink.id),
-        rating: ratings[drink.id] ?? drink.rating,
-        rated: ratings.containsKey(drink.id),
-        onFavorite: () => toggleFavorite(drink),
-        onRatingChanged: (value) => changeRating(drink, value),
-        onRatingCleared: () => clearRating(drink),
-        onAddToCart: (item) {
-          setState(() {
-            cartBloc.add(AddProductEvent(item));
-            tab = 0;
-          });
-          Navigator.pop(context, true);
-        },
+  void openDrink(Drink drink) {
+    if (busy) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Finish the current operation before opening a drink.'),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DrinkDetailScreen(
+          drink: drink,
+          liked: favorites.containsKey(drink.id),
+          rating: ratings[drink.id] ?? drink.rating,
+          rated: ratings.containsKey(drink.id),
+          onFavorite: () => toggleFavorite(drink),
+          onRatingChanged: (value) => changeRating(drink, value),
+          onRatingCleared: () => clearRating(drink),
+          onAddToCart: (item) {
+            setState(() {
+              cartBloc.add(AddProductEvent(item));
+              tab = 0;
+            });
+            Navigator.pop(context, true);
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   void openCart() => Navigator.of(context).push(
     MaterialPageRoute(

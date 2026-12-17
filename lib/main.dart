@@ -1,3 +1,8 @@
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
+
+import 'data/product_links.dart';
+
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
@@ -18,6 +23,14 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    AppLinks().uriLinkStream.listen(
+      ProductLinks.pending.receive,
+      onError: (Object error) => debugPrint('Invalid product link'),
+    );
+  }
   final preferences = await SharedPreferences.getInstance();
   final settings = SettingsProvider(LocalStorageService(preferences));
   runApp(

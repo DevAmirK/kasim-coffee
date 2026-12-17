@@ -34,6 +34,10 @@ The migration in supabase/migrations creates products and orders, seeds the cata
 
 The original api/products.json and assets/drinks files are import sources excluded from the APK. A new deployment needs a public drinks bucket with these files, updated seed URLs and the matching SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY compile-time values. Only the publishable client key belongs in the app.
 
+## Product links
+
+Open `narxoz://store/product/latte` from an external app that supports custom URL schemes. Kasim Coffee keeps the requested product until sign-in and catalog loading succeed. The share action on a drink generates its link. Search filters the menu after a 250 ms pause.
+
 ## Development
 
 Run `flutter pub get`, `flutter analyze` and `flutter test`. The repository includes tests for storage, theme restoration, authentication storage, receipts, cart state and drink options.
