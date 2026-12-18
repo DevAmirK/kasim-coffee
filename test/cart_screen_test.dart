@@ -5,6 +5,7 @@ import 'package:final_project/data/mock_drinks.dart';
 import 'package:final_project/models/cart_item.dart';
 import 'package:final_project/blocs/cart_bloc.dart';
 import 'package:final_project/screens/cart_screen.dart';
+import 'package:final_project/utils/format_price.dart';
 import 'package:final_project/widgets/drink_card.dart';
 
 Future<void> dispatch(CartBloc cart, CartEvent event) async {
@@ -14,6 +15,47 @@ Future<void> dispatch(CartBloc cart, CartEvent event) async {
 }
 
 void main() {
+  testWidgets('checkout submits only after confirmation', (tester) async {
+    final cart = CartBloc();
+    addTearDown(cart.close);
+    final item = CartItem(drink: mockDrinks.first);
+    cart.add(AddProductEvent(item));
+    var checkouts = 0;
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: cart,
+        child: MaterialApp(
+          home: CartScreen(
+            onCheckout: () => checkouts++,
+            stamps: 0,
+            navigationBar: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final checkout = find.text('Checkout · ${formatPrice(item.price)} ₸');
+    await tester.tap(checkout);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Order total: ${formatPrice(item.price)} ₸'),
+      findsOneWidget,
+    );
+    expect(checkouts, 0);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(checkouts, 0);
+    expect(cart.state.count, 1);
+
+    await tester.tap(checkout);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Place order'));
+    await tester.pumpAndSettle();
+    expect(checkouts, 1);
+  });
+
   test('quantities preserve extras and order snapshots', () async {
     final cart = CartBloc();
     addTearDown(cart.close);

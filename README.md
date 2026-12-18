@@ -1,43 +1,60 @@
 # Kasim Coffee
 
-Kasim Coffee is a Flutter coffee shop app for browsing drinks, choosing sizes, milk and syrups, saving favorites, rating drinks, placing orders, and collecting loyalty stamps.
+Kasim Coffee is a Flutter app for ordering drinks on Android. You can customize a drink, save it to Favorites and collect stamps toward a free drink. Prices are in Kazakhstani tenge (₸).
 
-## Theme
+[Download the Android APK](https://github.com/DevAmirK/kasim-coffee/releases/latest/download/KasimCoffee.apk)
 
-The app uses a bright yellow and graphite palette, white cards, soft backgrounds, rounded corners, and large drink photos. Yellow highlights the main actions, with graphite text for readability.
+## Screenshots and features
 
-- Primary yellow: `#F9E532`
-- Soft yellow: `#FFF4A8`
-- Graphite: `#222222`
-- Secondary text: `#444444`
-- White: `#FFFFFF`
-- Background: `#F5F5F2`
-- Borders: `#E6E6E2`
+| Launch | Sign in | Menu |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/launch.gif" width="230" alt="Latte art zooms out to reveal the Kasim Coffee logo"> | <img src="docs/screenshots/sign-in.png" width="230" alt="Email and password sign-in form"> | <img src="docs/screenshots/menu.png" width="230" alt="Drink grid with search, category filters and starting prices"> |
 
-## Android
+Create an account with an email and password or sign in to an existing account. Search by drink name, filter by category or switch between grid and list views. If the menu fails to load, tap **Retry**.
 
-[Install Kasim Coffee](https://github.com/DevAmirK/kasim-coffee/releases/latest/download/KasimCoffee.apk).
-Push to main to test, sign and publish the next build. Release builds
-check GitHub at launch. Android asks for installation confirmation.
+| Favorites | Drink options | Cart |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/favorites.png" width="230" alt="Cappuccino saved to Favorites"> | <img src="docs/screenshots/cappuccino.png" width="230" alt="Medium cappuccino with oat milk and caramel selected"> | <img src="docs/screenshots/cart.png" width="230" alt="Cart showing the same drink and a subtotal of 1,600 ₸"> |
 
-## Accounts and storage
+Tap the heart to save a drink. On the drink page, swipe through photos, leave a rating or share a link. The example above shows a 250 ml cappuccino with oat milk and caramel syrup. You can edit those choices in the cart or change the quantity before checkout.
 
-Register with an email and password. This classroom project accepts unverified email addresses. Use a unique password. Users of build 102 need to register once because the old profile was local. Sign in again after reinstalling to recover orders and stamps.
+| Order history | Profile | Dark mode |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/history.png" width="230" alt="Completed orders grouped by date with times and totals"> | <img src="docs/screenshots/profile.png" width="230" alt="Rewards card with one of ten stamps filled"> | <img src="docs/screenshots/dark-mode.png" width="230" alt="Profile and rewards card in the dark theme"> |
 
-Supabase Auth persists the session in flutter_secure_storage. The device stores the theme, last email, and account-specific display names and notes in SharedPreferences. Reinstalling clears local data. Favorites, ratings and the current cart are in memory.
+Open **Profile** to review past orders and track rewards. Ten stamps earn a free drink. **My notes** stores personal notes, and **Photo Diary** lets you take a photo or choose one from your gallery and attach a location. Switch themes in **Settings**.
 
-## Catalog and orders
+## Running the app
 
-The Flutter client requests products through the Supabase REST API using http. MenuScreen displays progress, products, or a retry button. Product.fromJson accepts integer and fractional prices. Each gallery loads from the public drinks bucket.
+Use Flutter with Dart `^3.13.2` and an Android device or emulator. From the project root, run
 
-The migration in supabase/migrations creates products and orders, seeds the catalog and enforces row-level security. The database calculates prices and loyalty discounts from the selected options. Profile shows order history. Resetting rewards preserves past orders.
+```sh
+flutter pub get
+flutter run
+```
 
-The original api/products.json and assets/drinks files are import sources excluded from the APK. A new deployment needs a public drinks bucket with these files, updated seed URLs and the matching SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY compile-time values. Only the publishable client key belongs in the app.
+The app uses the project's Supabase configuration by default. Sign-in and menu loading require an internet connection. Run `flutter analyze` and `flutter test` to check the code and run the test suite.
 
-## Product links
+To test a product link, open `narxoz://store/product/latte` on Android. If you are signed out, the app waits until you sign in and the menu loads before opening the latte.
 
-Open `narxoz://store/product/latte` from an external app that supports custom URL schemes. Kasim Coffee keeps the requested product until sign-in and catalog loading succeed. The share action on a drink generates its link. Search filters the menu after a 250 ms pause.
+## Data and storage
 
-## Development
+Supabase Auth handles sign-in. The app fetches the menu through the Supabase REST API and loads photos from the public `drinks` bucket. The database calculates order totals and loyalty discounts. Row-level security restricts access to each account's orders.
 
-Run `flutter pub get`, `flutter analyze` and `flutter test`. The repository includes tests for storage, theme restoration, authentication storage, receipts, cart state and drink options.
+Orders and stamps follow your account across reinstalls. The device stores the theme, last email, display names, notes and diary photos locally. The app saves favorites and ratings to your account. The cart stays in memory for the current session.
+
+To use a separate Supabase project, apply the [database migrations](supabase/migrations), upload [the drink photos](assets/drinks) to a public `drinks` bucket and update the catalog seed URLs. Pass `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to Flutter with `--dart-define`.
+
+## Dependencies
+
+[pubspec.yaml](pubspec.yaml) lists the version constraints.
+
+| Purpose | Packages |
+| --- | --- |
+| Interface and icons | `flutter`, `cupertino_icons` |
+| State management and value comparison | `flutter_bloc`, `provider`, `equatable` |
+| Authentication and API requests | `supabase_flutter`, `http` |
+| Session storage and preferences | `flutter_secure_storage`, `shared_preferences` |
+| Photos, local files, location and permissions | `image_picker`, `path_provider`, `geolocator`, `permission_handler` |
+| Product links | `app_links` |
+| Tests, linting and splash screen setup | `flutter_test`, `flutter_lints`, `flutter_native_splash` |

@@ -76,6 +76,27 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
+  Future<void> confirmCheckout(double total) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm your order?'),
+        content: Text('Order total: ${formatPrice(total)} ₸'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Place order'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) widget.onCheckout();
+  }
+
   Widget product(CartItem item, CartState state) {
     return Dismissible(
       key: ValueKey(item.id),
@@ -204,7 +225,7 @@ class _CartScreenState extends State<CartScreen> {
                     if (discount > 0)
                       Text('Free drink reward: −₸${formatPrice(discount)}'),
                     FilledButton(
-                      onPressed: widget.onCheckout,
+                      onPressed: () => confirmCheckout(total),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(56),
                       ),
