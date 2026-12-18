@@ -15,9 +15,11 @@ class MenuScreen extends StatefulWidget {
   const MenuScreen({
     super.key,
     required this.onDrinkTap,
+    this.average,
     this.loadProducts = fetchProducts,
   });
 
+  final double Function(Drink)? average;
   final ValueChanged<Drink> onDrinkTap;
   final Future<List<Product>> Function() loadProducts;
 
@@ -37,7 +39,7 @@ class _MenuScreenState extends State<MenuScreen> {
   void initState() {
     super.initState();
     ProductLinks.pending.addListener(openPending);
-    load();
+    load(initial: true);
   }
 
   Timer? searchTimer;
@@ -62,29 +64,47 @@ class _MenuScreenState extends State<MenuScreen> {
     widget.onDrinkTap(product);
   }
 
-  Future<void> load() async {
+  Future<void> load({bool initial = false}) async {
     if (loading) return;
-    setState(() {
-      loading = true;
-      error = null;
-    });
+    final minimumProgress = initial
+        ? Future<void>.value()
+        : Future<void>.delayed(const Duration(milliseconds: 650));
+    setState(() => loading = true);
     try {
       final result = await widget.loadProducts();
+      await minimumProgress;
       if (!mounted) return;
       setState(() {
         products = result;
+        error = null;
         if (!result.any((product) => product.category == category)) {
           category = 'All';
         }
         loading = false;
       });
       openPending();
-    } on CatalogException catch (exception) {
+    } catch (exception) {
+      await minimumProgress;
       if (!mounted) return;
+      final message = exception is CatalogException
+          ? exception.message
+          : 'Could not load the menu. Try again.';
       setState(() {
-        error = exception.message;
+        products = null;
+        error = message;
         loading = false;
       });
+      if (!initial) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(message),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
     }
   }
 
@@ -97,12 +117,18 @@ class _MenuScreenState extends State<MenuScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 48),
+              if (loading)
+                const CircularProgressIndicator()
+              else
+                const Icon(Icons.cloud_off, size: 48),
               const SizedBox(height: 12),
-              Text(message, textAlign: TextAlign.center),
+              Text(
+                loading ? 'Connecting…' : message,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 12),
               ElevatedButton(
-                onPressed: load,
+                onPressed: loading ? null : load,
                 child: const Text('Retry Connection'),
               ),
             ],
@@ -211,7 +237,7 @@ class _MenuScreenState extends State<MenuScreen> {
                           ),
                           title: Text(product.title),
                           subtitle: Text(
-                            '★ ${product.rating.toStringAsFixed(1)} · ${product.category}',
+                            '★ ${(widget.average?.call(product) ?? product.rating).toStringAsFixed(1)} · ${product.category}',
                           ),
                           trailing: Text('${formatPrice(product.price)} ₸'),
                           onTap: () => widget.onDrinkTap(product),

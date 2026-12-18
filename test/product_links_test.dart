@@ -8,6 +8,52 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('failed menu refresh shows feedback and retries in place', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => CartBloc(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: MenuScreen(
+              onDrinkTap: (_) {},
+              loadProducts: () async {
+                if (++attempts > 1) throw const CatalogException('Offline');
+                return [
+                  Product.fromJson({'id': 'latte', 'title': 'Latte'}),
+                ];
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Latte'), findsOneWidget);
+
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    final refreshed = refresh.onRefresh();
+    await tester.pump(const Duration(milliseconds: 650));
+    await refreshed;
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Latte'), findsNothing);
+
+    await tester.tap(find.text('Retry Connection'));
+    await tester.pump();
+    expect(find.text('Connecting…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Latte'), findsNothing);
+    await tester.pumpAndSettle(const Duration(milliseconds: 650));
+    expect(find.text('Connecting…'), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(attempts, 3);
+  });
+
   testWidgets(
     'product links wait for login and retry, then open once per request',
     (tester) async {

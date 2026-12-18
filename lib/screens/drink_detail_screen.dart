@@ -17,6 +17,9 @@ class DrinkDetailScreen extends StatefulWidget {
     super.key,
     required this.drink,
     this.initialItem,
+    this.points,
+    this.votes,
+    this.saveVote,
     required this.liked,
     required this.rating,
     required this.rated,
@@ -25,12 +28,14 @@ class DrinkDetailScreen extends StatefulWidget {
     required this.onRatingCleared,
     required this.onAddToCart,
   });
+  final int? points, votes;
+  final Future<bool> Function(double?)? saveVote;
   final CartItem? initialItem;
   final Drink drink;
   final bool liked;
   final double rating;
   final bool rated;
-  final VoidCallback onFavorite;
+  final Future<bool?> Function()? onFavorite;
   final ValueChanged<double> onRatingChanged;
   final VoidCallback onRatingCleared;
   final ValueChanged<CartItem> onAddToCart;
@@ -45,6 +50,18 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
   late double currentRating = widget.rating;
   late bool hasRated = widget.rated;
   late bool isLiked = widget.liked;
+  bool savingFavorite = false;
+
+  Future<void> toggleFavorite() async {
+    setState(() => savingFavorite = true);
+    try {
+      final liked = await widget.onFavorite!();
+      if (mounted && liked != null) setState(() => isLiked = liked);
+    } finally {
+      if (mounted) setState(() => savingFavorite = false);
+    }
+  }
+
   CartItem get selectedItem =>
       CartItem(drink: widget.drink, size: size, milk: milk, syrup: syrup);
   double get price => selectedItem.price;
@@ -170,6 +187,32 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
     ),
   );
 
+  bool voting = false;
+  String get scoreLabel {
+    if (widget.votes == null) return widget.drink.rating.toStringAsFixed(1);
+    final count = widget.votes! + (hasRated ? 1 : 0);
+    final average = (widget.points! + (hasRated ? currentRating : 0)) / count;
+    return '${average.toStringAsFixed(1)} ($count)';
+  }
+
+  Future<void> submitVote(BuildContext sheet, double? value) async {
+    if (voting) return;
+    voting = true;
+    Navigator.pop(sheet);
+    final saved = await widget.saveVote?.call(value) ?? true;
+    voting = false;
+    if (!mounted || !saved) return;
+    setState(() {
+      hasRated = value != null;
+      if (value != null) currentRating = value;
+    });
+    if (value == null) {
+      widget.onRatingCleared();
+    } else {
+      widget.onRatingChanged(value);
+    }
+  }
+
   void showRating() => showModalBottomSheet<void>(
     context: context,
     builder: (_) => SafeArea(
@@ -193,24 +236,13 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
                         ? Icons.star
                         : Icons.star_border,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      currentRating = index + 1.0;
-                      hasRated = true;
-                    });
-                    widget.onRatingChanged(currentRating);
-                    Navigator.pop(context);
-                  },
+                  onPressed: () => submitVote(context, index + 1.0),
                 ),
               ),
             ),
             if (hasRated)
               TextButton(
-                onPressed: () {
-                  setState(() => hasRated = false);
-                  widget.onRatingCleared();
-                  Navigator.pop(context);
-                },
+                onPressed: () => submitVote(context, null),
                 child: const Text('Remove rating'),
               ),
           ],
@@ -279,10 +311,9 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
                       right: 8,
                       child: IconButton.filledTonal(
                         tooltip: 'Favorite',
-                        onPressed: () {
-                          setState(() => isLiked = !isLiked);
-                          widget.onFavorite();
-                        },
+                        onPressed: savingFavorite || widget.onFavorite == null
+                            ? null
+                            : toggleFavorite,
                         icon: Icon(
                           isLiked ? Icons.favorite : Icons.favorite_border,
                         ),
@@ -301,7 +332,9 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
                   width: index == page ? 16 : 7,
                   height: 7,
                   decoration: BoxDecoration(
-                    color: index == page ? Colors.black87 : Colors.black26,
+                    color: index == page
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.outlineVariant,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -329,7 +362,7 @@ class _DrinkDetailScreenState extends State<DrinkDetailScreen> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${hasRated ? currentRating.toStringAsFixed(1) : widget.drink.rating}  ·  ${hasRated ? 'Your rating' : 'Rate drink'}',
+                        '$scoreLabel  ·  ${hasRated ? 'Your rating: ${currentRating.round()}' : 'Rate drink'}',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ],

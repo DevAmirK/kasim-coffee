@@ -1,50 +1,86 @@
 import 'package:flutter/material.dart';
 
+import 'coffee_art.dart';
+import '../theme/app_theme.dart';
+
 class StampCard extends StatelessWidget {
   const StampCard({super.key, required this.stamps});
-
   final int stamps;
-
   @override
   Widget build(BuildContext context) {
+    const ink = AppTheme.graphite;
     return Card(
-      color: Theme.of(context).colorScheme.primary,
+      clipBehavior: Clip.antiAlias,
+      color: AppTheme.primary,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Kasim Coffee rewards',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: const Color(0xFF222222),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Collect 10 stamps and your next drink is on us.',
-              style: TextStyle(color: Color(0xFF444444)),
-            ),
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: List.generate(10, (index) {
-                final filled = index < stamps;
-                return CircleAvatar(
-                  radius: 19,
-                  backgroundColor: filled
-                      ? const Color(0xFF222222)
-                      : Colors.white54,
-                  child: Icon(
-                    filled ? Icons.check : Icons.local_cafe,
-                    color: filled ? const Color(0xFFF9E532) : Colors.white,
-                    size: 19,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Coffee rewards',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$stamps / 10 stamps',
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        stamps >= 10
+                            ? 'Free drink available!'
+                            : 'Collect 10 stamps for a free drink.',
+                        style: const TextStyle(color: ink),
+                      ),
+                    ],
                   ),
-                );
-              }),
+                ),
+                const CustomPaint(size: Size.square(84), painter: CoffeeCup()),
+              ],
             ),
+            for (int row = 0; row < 2; row++)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(5, (col) {
+                    final earned = row * 5 + col < stamps;
+                    return Flexible(
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: earned ? ink : Colors.white24,
+                          border: Border.all(
+                            color: earned ? ink : Colors.black45,
+                          ),
+                        ),
+                        child: CustomPaint(
+                          size: const Size.square(23),
+                          painter: BeanStamp(
+                            earned ? AppTheme.primary : Colors.black45,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
           ],
         ),
       ),

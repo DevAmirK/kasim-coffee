@@ -1,3 +1,5 @@
+import 'widgets/coffee_intro.dart';
+
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 
@@ -57,6 +59,7 @@ class KasimCoffeeApp extends StatelessWidget {
       child: Consumer<SettingsProvider>(
         builder: (context, settings, child) => MaterialApp(
           title: 'Kasim Coffee',
+          builder: (context, child) => CoffeeIntro(child: child!),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,

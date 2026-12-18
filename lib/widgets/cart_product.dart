@@ -21,7 +21,7 @@ class CartProduct extends StatelessWidget {
   final VoidCallback? onIncrease, onDecrease, onEdit;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -59,7 +59,10 @@ class CartProduct extends StatelessWidget {
                 onPressed: onEdit,
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  foregroundColor: const Color(0xFF8A5700),
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? Theme.of(context).colorScheme.primary
+                      : const Color(0xFF8A5700),
                   textStyle: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -68,8 +71,10 @@ class CartProduct extends StatelessWidget {
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: const Text('Edit'),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
                 children: [
                   Container(
                     decoration: BoxDecoration(
@@ -98,15 +103,13 @@ class CartProduct extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Flexible(
-                    child: Text(
-                      '${formatPrice(item.price * quantity)} ₸',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.right,
+                  Text(
+                    '${formatPrice(item.price * quantity)} ₸',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                     ),
+                    textAlign: TextAlign.right,
                   ),
                 ],
               ),

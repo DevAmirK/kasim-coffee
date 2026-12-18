@@ -26,29 +26,35 @@ class DrinkCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: animateImage
-                ? Hero(
-                    tag: 'product_image_${drink.id}',
-                    child: DrinkImage(drink: drink),
-                  )
-                : DrinkImage(drink: drink),
+          Padding(
+            padding: const EdgeInsets.all(6),
+            child: AspectRatio(
+              aspectRatio: 1.28,
+              child: animateImage
+                  ? Hero(
+                      tag: 'product_image_${drink.id}',
+                      child: DrinkImage(drink: drink, borderRadius: 11),
+                    )
+                  : DrinkImage(drink: drink, borderRadius: 11),
+            ),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-              child: Text(
-                drink.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 2),
+              child: Center(
+                child: Text(
+                  drink.title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold, height: 1.15),
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
             child: FilledButton(
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(

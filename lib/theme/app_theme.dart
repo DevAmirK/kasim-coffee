@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const primary = Color(0xFFF9E532);
+  static const primary = Color(0xFFFFDB50);
   static const accentSoft = Color(0xFFFFF4A8);
-  static const graphite = Color(0xFF222222);
+  static const graphite = Color(0xFF2B1711);
   static const secondaryText = Color(0xFF444444);
-  static const background = Color(0xFFF5F5F2);
-  static const border = Color(0xFFE6E6E2);
+  static const chocolate = Color(0xFF230E09);
+  static const background = Color(0xFFF8F3EC);
+  static const border = Color(0xFFCCBBAA);
 
   // Both themes must supply the same text-style shape during interpolation.
   static final _filledButtonTheme = FilledButtonThemeData(
@@ -16,15 +17,29 @@ class AppTheme {
   );
 
   static ThemeData get dark {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: primary,
-      brightness: Brightness.dark,
-    ).copyWith(primary: primary, onPrimary: graphite);
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: primary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: primary,
+          onPrimary: graphite,
+          surface: chocolate,
+          surfaceContainerLowest: const Color(0xFF1A0905),
+          surfaceContainerLow: const Color(0xFF351B14),
+          surfaceContainer: const Color(0xFF301610),
+          surfaceContainerHigh: const Color(0xFF40231B),
+          surfaceContainerHighest: const Color(0xFF503129),
+          onSurface: const Color(0xFFFFF3E5),
+          onSurfaceVariant: const Color(0xFFE7CCBC),
+          secondaryContainer: const Color(0xFF71421B),
+          onSecondaryContainer: accentSoft,
+        );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       filledButtonTheme: _filledButtonTheme,
-      scaffoldBackgroundColor: const Color(0xFF141414),
+      scaffoldBackgroundColor: chocolate,
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
@@ -34,8 +49,15 @@ class AppTheme {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: scheme.brightness == Brightness.dark
+                ? const Color(0xFF634036)
+                : const Color(0xFFE1D5C8),
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
     );
   }
@@ -58,6 +80,16 @@ class AppTheme {
         outline: border,
       ),
       scaffoldBackgroundColor: background,
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: Color(0xFFFFFBF6),
+        indicatorColor: primary,
+      ),
+      chipTheme: const ChipThemeData(
+        shape: StadiumBorder(),
+        backgroundColor: Colors.white,
+        selectedColor: primary,
+        showCheckmark: false,
+      ),
       textTheme: const TextTheme(
         bodyLarge: TextStyle(color: secondaryText),
         bodyMedium: TextStyle(color: secondaryText),
@@ -78,11 +110,11 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -91,12 +123,19 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        shadowColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shadowColor: const Color(0x44311B10),
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: scheme.brightness == Brightness.dark
+                ? const Color(0xFF634036)
+                : const Color(0xFFE1D5C8),
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),

@@ -1,3 +1,4 @@
+import '../widgets/coffee_art.dart';
 import '../utils/format_price.dart';
 
 import 'dart:ui' show PointerDeviceKind;
@@ -40,7 +41,7 @@ class _CartScreenState extends State<CartScreen> {
         liked: false,
         rating: item.drink.rating,
         rated: false,
-        onFavorite: () {},
+        onFavorite: null,
         onRatingChanged: (_) {},
         onRatingCleared: () {},
         onAddToCart: (replacement) {
@@ -125,52 +126,54 @@ class _CartScreenState extends State<CartScreen> {
             TextButton(onPressed: clearCart, child: const Text('Clear All')),
         ],
       ),
-      body: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          dragDevices: {
-            PointerDeviceKind.touch,
-            PointerDeviceKind.mouse,
-            PointerDeviceKind.stylus,
-            PointerDeviceKind.invertedStylus,
-            PointerDeviceKind.trackpad,
-          },
-        ),
-        child: items.isEmpty
-            ? ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  const SizedBox(height: 64),
-                  const Icon(Icons.shopping_bag_outlined, size: 56),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Your cart is empty',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'Choose a drink and customize it in the menu.',
+      body: CoffeeBackground(
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.mouse,
+              PointerDeviceKind.stylus,
+              PointerDeviceKind.invertedStylus,
+              PointerDeviceKind.trackpad,
+            },
+          ),
+          child: items.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    const SizedBox(height: 64),
+                    const Icon(Icons.shopping_bag_outlined, size: 56),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Your cart is empty',
                       textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  ),
-                  Center(
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Back to menu'),
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Choose a drink and customize it in the menu.',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                ],
-              )
-            : ListView.separated(
-                key: const ValueKey('cart-list'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                itemCount: items.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, thickness: 0.5),
-                itemBuilder: (_, index) => product(items[index], state),
-              ),
+                    Center(
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Back to menu'),
+                      ),
+                    ),
+                  ],
+                )
+              : ListView.separated(
+                  key: const ValueKey('cart-list'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(12),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (_, index) =>
+                      Card(child: product(items[index], state)),
+                ),
+        ),
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -184,6 +187,20 @@ class _CartScreenState extends State<CartScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Subtotal',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          '${formatPrice(subtotal)} ₸',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     if (discount > 0)
                       Text('Free drink reward: −₸${formatPrice(discount)}'),
                     FilledButton(
